@@ -1,6 +1,6 @@
 # gh auth -> git push -> Render launch
 $ErrorActionPreference = "Continue"
-$ProjectDir = "C:\Users\wordo\Documents\route-runner"
+$ProjectDir = Split-Path $PSScriptRoot -Parent
 $git = Join-Path $ProjectDir ".git-tools\PortableGit\cmd\git.exe"
 $gh = "C:\Users\wordo\Documents\mybuddy-leaflock\tools\gh\gh.exe"
 $user = "leaflock420-weedman"
@@ -64,5 +64,5 @@ Write-Host "=== Render launch ===" -ForegroundColor Cyan
 
 Write-Host ""
 Write-Host "Done." -ForegroundColor Green
-Write-Host "App:  https://route-runner.onrender.com"
+Write-Host "App:  https://leaflock-route-runner.onrender.com"
 Write-Host "Repo: https://github.com/$user/$repo"

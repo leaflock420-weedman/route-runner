@@ -1,6 +1,6 @@
 # Route Runner — GitHub push + Render deploy
 $ErrorActionPreference = "Continue"
-Set-Location "C:\Users\wordo\Documents\route-runner"
+Set-Location $PSScriptRoot
 Write-Host "=== Route Runner Go Live ===" -ForegroundColor Cyan
 Write-Host "GitHub: https://github.com/leaflock420-weedman/route-runner"
 Write-Host ""

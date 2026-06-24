@@ -83,11 +83,12 @@ if (-not $apply) {
 }
 
 Write-Host "Polling $liveUrl ..."
+Write-Host "NOTE: route-runner.onrender.com is NOT this app — only $liveUrl" -ForegroundColor Yellow
 for ($i = 0; $i -lt 30; $i++) {
   Start-Sleep -Seconds 10
   try {
     $r = Invoke-WebRequest -Uri $liveUrl -UseBasicParsing -TimeoutSec 25
-    if ($r.StatusCode -eq 200 -and $r.Content.Length -gt 10000 -and $r.Content -match 'Australian Route Planner|Begin Delivery') {
+    if ($r.StatusCode -eq 200 -and $r.Content.Length -gt 10000 -and $r.Content -match 'Australian Route Planner') {
       Write-Host "LIVE: $liveUrl" -ForegroundColor Green
       Open-ChromeTab $liveUrl | Out-Null
       exit 0

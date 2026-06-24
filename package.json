@@ -1,0 +1,13 @@
+{
+  "name": "route-runner",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "npx serve -l 3000 .",
+    "deploy": "node scripts/render-deploy.mjs"
+  },
+  "devDependencies": {
+    "playwright": "^1.52.0"
+  }
+}

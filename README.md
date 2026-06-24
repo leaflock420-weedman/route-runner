@@ -12,7 +12,18 @@ Australian delivery route planner with OSRM road routing, GPS navigation, voice 
    - **Publish Directory:** `.` (root)
 5. Click **Create Static Site**.
 
-Render will give you a URL like `https://route-runner.onrender.com`.
+Your live URL will be **`https://leaflock-route-runner.onrender.com`** (service name from `render.yaml`).
+
+> **Note:** `https://route-runner.onrender.com` is a different, unrelated app — do not use that URL.
+
+## Live URLs
+
+| Host | URL |
+|------|-----|
+| **Render** (primary) | https://leaflock-route-runner.onrender.com |
+| **GitHub Pages** (auto on push) | https://leaflock420-weedman.github.io/route-runner/ |
+
+Deploy: `npm run deploy` (opens Render wizard; needs Render login in Chrome)
 
 ## Run locally
 

@@ -4,3 +4,9 @@ Thumbs.db
 .env
 .env.*
 .git-tools/
+node_modules/
+package-lock.json
+_live-render.html
+_github-index.html
+render-step-*.png
+render-deploy.png
