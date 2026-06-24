@@ -1,0 +1,9 @@
+services:
+  - type: web
+    name: route-runner
+    runtime: static
+    staticPublishPath: .
+    headers:
+      - path: /sw.js
+        name: Cache-Control
+        value: no-cache

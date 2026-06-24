@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="96" fill="#059669"/>
+  <path d="M128 320 L192 192 L256 256 L320 160 L384 288" stroke="#fff" stroke-width="32" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="128" cy="320" r="28" fill="#fff"/>
+  <circle cx="384" cy="288" r="28" fill="#fff"/>
+  <text x="256" y="420" text-anchor="middle" font-size="48" fill="#d1fae5" font-family="system-ui,sans-serif" font-weight="600">RR</text>
+</svg>
