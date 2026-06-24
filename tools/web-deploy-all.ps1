@@ -116,15 +116,15 @@ Write-Host "Render: $deploy"
 
 Write-Host ""
 Write-Host "GitHub: https://github.com/$user/$repo" -ForegroundColor Green
-Write-Host "Render: https://route-runner.onrender.com (after deploy completes)" -ForegroundColor Green
+Write-Host "Render: https://leaflock-route-runner.onrender.com (after deploy completes)" -ForegroundColor Green
 
 for ($i = 0; $i -lt 18; $i++) {
   Start-Sleep -Seconds 10
   try {
-    $r = Invoke-WebRequest -Uri "https://route-runner.onrender.com" -UseBasicParsing -TimeoutSec 20
-    if ($r.StatusCode -eq 200 -and $r.Content -match 'Route Runner') {
-      Write-Host "LIVE: https://route-runner.onrender.com" -ForegroundColor Green
-      Start-Process "https://route-runner.onrender.com"
+    $r = Invoke-WebRequest -Uri "https://leaflock-route-runner.onrender.com" -UseBasicParsing -TimeoutSec 20
+    if ($r.StatusCode -eq 200 -and $r.Content -match 'Route Runner|Australian Route Planner') {
+      Write-Host "LIVE: https://leaflock-route-runner.onrender.com" -ForegroundColor Green
+      Start-Process "https://leaflock-route-runner.onrender.com"
       break
     }
   } catch {}

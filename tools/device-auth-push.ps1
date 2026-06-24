@@ -2,8 +2,8 @@ param([switch]$SkipPush)
 
 $ErrorActionPreference = "Continue"
 $ProjectDir = "C:\Users\wordo\Documents\route-runner"
-$git = Join-Path $ProjectDir ".git-tools\PortableGit\cmd\git.exe"
-$gh = "C:\Users\wordo\Documents\mybuddy-leaflock\tools\gh\gh.exe"
+$git = if (Test-Path "C:\Program Files\Git\cmd\git.exe") { "C:\Program Files\Git\cmd\git.exe" } else { Join-Path $ProjectDir ".git-tools\PortableGit\cmd\git.exe" }
+$gh = if (Test-Path "$env:LOCALAPPDATA\Programs\gh\gh.exe") { "$env:LOCALAPPDATA\Programs\gh\gh.exe" } else { "C:\Users\wordo\Documents\mybuddy-leaflock\tools\gh\gh.exe" }
 $user = "leaflock420-weedman"
 $repo = "route-runner"
 $complete = "C:\Users\wordo\Documents\mybuddy-leaflock\tools\complete-github-device.ps1"

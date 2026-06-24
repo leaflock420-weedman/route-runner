@@ -1,6 +1,7 @@
-GitHub Device Login Code: BB82-886D
+DEVICE CODE: 335E-756E
 
-1. Chrome opens https://github.com/login/device
-2. Enter code: BB82-886D
-3. Continue as leaflock420-weedman
-4. Authorize your device
+1. If Chrome shows Verify Session - enter password first
+2. Go to https://github.com/login/device
+3. Enter code: 335E-756E
+4. Continue as leaflock420-weedman
+5. Authorize your device
