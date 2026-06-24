@@ -54,6 +54,12 @@
         @media (min-width: 768px) and (max-width: 1023px) {
             #map-tools button { width: 2.75rem; height: 2.75rem; font-size: 1.25rem; }
         }
+        #live-map-bar, #live-stops-sheet { transition: transform 0.25s ease, opacity 0.25s ease; }
+        #live-map-bar.hidden-live, #live-stops-sheet.hidden-live { opacity: 0; pointer-events: none; transform: translateY(110%); }
+        .live-stop-next { box-shadow: 0 0 0 3px #2563eb, 0 0 12px rgba(37,99,235,.45) !important; }
+        .live-stop-done { opacity: .45; filter: grayscale(.4); }
+        .marker-next div { animation: nextpulse 1.6s infinite; }
+        @keyframes nextpulse { 0%,100%{transform:scale(1)} 50%{transform:scale(1.12)} }
     </style>
 </head>
 <body class="bg-gray-50 dark:bg-gray-900 transition-colors">
@@ -180,6 +186,15 @@
                         <h4 class="text-xs uppercase tracking-widest text-gray-500 mb-2">Directions</h4>
                         <div id="turn-by-turn-list" class="space-y-2"></div>
                     </div>
+                    <div class="mt-3 grid grid-cols-2 gap-2">
+                        <button onclick="toggleLiveMap(true)" id="open-live-map-btn" class="driver-btn col-span-2 w-full bg-blue-600 hover:bg-blue-700 text-white py-4 rounded-3xl font-semibold text-sm">🗺️ Open Live Map</button>
+                        <button onclick="skipCurrentStop()" class="driver-btn w-full border-2 border-amber-500 text-amber-700 dark:text-amber-300 py-4 rounded-3xl font-semibold text-sm">⏭️ Skip Stop</button>
+                        <button onclick="toggleLiveStopsSheet()" class="driver-btn w-full border-2 border-emerald-600 text-emerald-700 dark:text-emerald-300 py-4 rounded-3xl font-semibold text-sm">↕️ Change Order</button>
+                    </div>
+                    <div id="live-stops-panel" class="hidden mt-3 border dark:border-gray-600 rounded-3xl p-3 max-h-48 overflow-auto">
+                        <div class="text-xs uppercase tracking-widest text-gray-500 mb-2">Upcoming stops — tap to make next</div>
+                        <div id="live-stops-list" class="space-y-2"></div>
+                    </div>
                     <div class="mt-auto pt-4 border-t dark:border-gray-700 flex flex-col gap-2">
                         <button onclick="arriveAtNextStop()" class="driver-btn w-full bg-emerald-600 hover:bg-emerald-700 text-white py-7 rounded-3xl font-bold text-xl shadow-lg">✅ Arrived</button>
                         <button onclick="endRoute()" class="w-full border dark:border-gray-600 py-4 rounded-3xl text-sm dark:text-gray-300">End Route</button>
@@ -196,13 +211,42 @@
         <div id="map-wrap" class="flex-1 relative order-1 md:order-2 min-h-[42dvh] md:min-h-0">
             <div id="map"></div>
             <div id="map-tools" class="absolute top-3 right-3 md:top-4 md:right-4 safe-top bg-white dark:bg-gray-800 rounded-3xl shadow-xl p-1.5 md:p-2 flex flex-col gap-1 z-[1000]">
-                <button onclick="toggleMobileView()" id="mobile-view-btn" class="touch-target md:hidden w-11 h-11 flex items-center justify-center text-xl bg-emerald-600 text-white rounded-2xl" title="Toggle map/panel">🗺️</button>
+                <button onclick="isNavigating ? toggleLiveMap() : toggleMobileView()" id="mobile-view-btn" class="touch-target md:hidden w-11 h-11 flex items-center justify-center text-xl bg-emerald-600 text-white rounded-2xl" title="Toggle map/panel">🗺️</button>
+                <button onclick="toggleLiveMap(true)" id="live-map-btn" class="touch-target w-11 h-11 md:w-12 md:h-12 hidden items-center justify-center text-xl bg-blue-600 text-white rounded-2xl" title="Live map">📡</button>
                 <button onclick="toggleAutoCenter()" id="gps-center-btn" class="touch-target w-11 h-11 md:w-12 md:h-12 flex items-center justify-center text-xl md:text-2xl hover:bg-gray-100 dark:hover:bg-gray-700 rounded-2xl hidden" title="GPS follow on/off">🎯</button>
                 <button onclick="centerOnBrisbane()" class="touch-target w-11 h-11 md:w-12 md:h-12 flex items-center justify-center text-xl md:text-2xl hover:bg-gray-100 dark:hover:bg-gray-700 rounded-2xl">📍</button>
                 <button onclick="exportRouteJSON()" class="touch-target w-11 h-11 md:w-12 md:h-12 hidden sm:flex items-center justify-center text-xl md:text-2xl hover:bg-gray-100 dark:hover:bg-gray-700 rounded-2xl" title="Export JSON">📤</button>
                 <button onclick="exportRoutePDF()" class="touch-target w-11 h-11 md:w-12 md:h-12 hidden sm:flex items-center justify-center text-xl md:text-2xl hover:bg-gray-100 dark:hover:bg-gray-700 rounded-2xl" title="Export PDF">📄</button>
             </div>
             <div id="route-info" class="absolute bottom-3 left-3 md:bottom-4 md:left-4 max-w-[calc(100%-5rem)] bg-white dark:bg-gray-800 rounded-3xl shadow-xl px-4 py-2.5 md:px-5 md:py-3 hidden text-xs md:text-sm dark:text-gray-200 z-[1000] safe-bottom"></div>
+
+            <!-- Live map controls (real-time skip / reorder) -->
+            <div id="live-map-bar" class="hidden-live absolute left-3 right-3 bottom-3 md:left-4 md:right-4 md:bottom-4 z-[1100] safe-bottom">
+                <div class="bg-white/95 dark:bg-gray-900/95 backdrop-blur-md rounded-3xl shadow-2xl border border-emerald-200 dark:border-emerald-800 p-3 md:p-4">
+                    <div class="flex items-start justify-between gap-3 mb-3">
+                        <div class="min-w-0 flex-1">
+                            <div class="text-[10px] uppercase tracking-widest text-emerald-600 font-bold">Live Map • Real-time</div>
+                            <div id="live-next-label" class="font-semibold text-sm dark:text-white truncate">Next stop</div>
+                            <div id="live-next-addr" class="text-xs text-gray-500 truncate"></div>
+                        </div>
+                        <button onclick="toggleLiveMap(false)" class="touch-target shrink-0 w-10 h-10 rounded-2xl bg-gray-100 dark:bg-gray-700 text-lg" title="Close live map">✕</button>
+                    </div>
+                    <div class="grid grid-cols-4 gap-2">
+                        <button onclick="skipCurrentStop()" class="touch-target col-span-1 bg-amber-50 dark:bg-amber-900/30 border border-amber-300 dark:border-amber-700 text-amber-800 dark:text-amber-200 rounded-2xl py-3 text-xs font-semibold">⏭️ Skip</button>
+                        <button onclick="toggleLiveStopsSheet()" class="touch-target col-span-1 bg-emerald-50 dark:bg-emerald-900/30 border border-emerald-300 dark:border-emerald-700 text-emerald-800 dark:text-emerald-200 rounded-2xl py-3 text-xs font-semibold">↕️ Change</button>
+                        <button onclick="arriveAtNextStop()" class="touch-target col-span-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-2xl py-3 text-sm font-bold">✅ Arrived</button>
+                    </div>
+                </div>
+            </div>
+            <div id="live-stops-sheet" class="hidden-live absolute left-3 right-3 bottom-[7.5rem] md:bottom-36 z-[1090] max-h-[42dvh] overflow-hidden">
+                <div class="bg-white dark:bg-gray-900 rounded-3xl shadow-2xl border dark:border-gray-700 flex flex-col max-h-[42dvh]">
+                    <div class="px-4 py-3 border-b dark:border-gray-700 flex justify-between items-center shrink-0">
+                        <span class="font-semibold text-sm dark:text-white">Change or skip stops</span>
+                        <button onclick="toggleLiveStopsSheet(false)" class="w-9 h-9 rounded-xl bg-gray-100 dark:bg-gray-700">✕</button>
+                    </div>
+                    <div id="live-stops-sheet-list" class="p-3 space-y-2 overflow-auto safe-bottom"></div>
+                </div>
+            </div>
         </div>
     </div>
 
@@ -258,7 +302,7 @@ let elapsedSeconds = 0, currentLegIndex = 0, currentStepIndex = 0, remainingTime
 let osrmRoute = null, osrmSteps = [], durationMatrix = null;
 let userPosition = null, saveIndicatorTimer = null, isNavigating = false;
 let voiceEnabled = true, lastSpokenDist = {}, selectedStopIds = new Set();
-let autoCenterGPS = true, dragSrcIndex = null;
+let autoCenterGPS = true, dragSrcIndex = null, liveMapMode = false, liveStopsSheetOpen = false;
 
 const PRIORITY_WEIGHT = { urgent: -900, normal: 0, low: 400 };
 const sampleStops = [
@@ -345,10 +389,30 @@ function initMap() {
 function refreshMarkers() {
     markers.forEach(m => map.removeLayer(m)); markers = [];
     const list = currentRoute.length ? currentRoute : stops;
+    const nextIdx = isNavigating ? currentLegIndex + 1 : -1;
     list.forEach((stop, i) => {
-        const color = stop.priority === 'urgent' ? '#dc2626' : stop.priority === 'low' ? '#9ca3af' : '#059669';
-        const icon = L.divIcon({ className:'', html:`<div style="background:${color};color:#fff;width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.3)">${i+1}</div>`, iconSize:[28,28], iconAnchor:[14,14] });
-        markers.push(L.marker([stop.lat, stop.lng], {icon}).addTo(map).bindPopup(`<b>${stop.name}</b><br>${stop.address}${stop.timeWindow?'<br>⏰ Before '+stop.timeWindow:''}`));
+        const done = isNavigating && i <= currentLegIndex;
+        const isNext = isNavigating && i === nextIdx;
+        let color = stop.priority === 'urgent' ? '#dc2626' : stop.priority === 'low' ? '#9ca3af' : '#059669';
+        if (done) color = '#9ca3af';
+        if (isNext) color = '#2563eb';
+        const size = isNext ? 34 : 28;
+        const cls = isNext ? 'marker-next' : (done ? 'live-stop-done' : '');
+        const icon = L.divIcon({ className: cls, html:`<div style="background:${color};color:#fff;width:${size}px;height:${size}px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.3)">${done?'✓':i+1}</div>`, iconSize:[size,size], iconAnchor:[size/2,size/2] });
+        const marker = L.marker([stop.lat, stop.lng], {icon}).addTo(map);
+        let popup = `<b>${stop.name}</b><br>${stop.address}`;
+        if (stop.timeWindow) popup += `<br>⏰ Before ${stop.timeWindow}`;
+        if (isNavigating && i > currentLegIndex && !isNext) {
+            popup += `<br><button onclick="makeStopNext(${stop.id})" style="margin-top:6px;background:#059669;color:#fff;border:none;padding:6px 10px;border-radius:8px;font-size:12px;cursor:pointer">Make next stop</button>`;
+        }
+        if (isNext) popup += `<br><span style="color:#2563eb;font-weight:600">▶ Next stop</span>`;
+        marker.bindPopup(popup);
+        if (isNavigating && i > currentLegIndex) {
+            marker.on('click', () => {
+                if (liveMapMode && i !== nextIdx) makeStopNext(stop.id);
+            });
+        }
+        markers.push(marker);
     });
 }
 function updateUserMarker(pos) {
@@ -639,8 +703,11 @@ function startNavigation() {
     currentLegIndex = 0; currentStepIndex = 0; lastSpokenDist = {};
     remainingTime = osrmRoute ? Math.round(osrmRoute.duration/60) : 30;
     document.getElementById('gps-center-btn').classList.remove('hidden');
+    document.getElementById('live-map-btn').classList.remove('hidden');
+    document.getElementById('live-map-btn').classList.add('flex');
     document.getElementById('voice-toggle').textContent = voiceEnabled ? '🔊 On' : '🔇 Off';
-    updateNavUI(); renderTurnByTurn(); startGeoTracking();
+    updateNavUI(); renderTurnByTurn(); renderLiveStopsList(); refreshMarkers(); startGeoTracking();
+    if (isMobileLayout()) toggleLiveMap(true);
     if (navigationTimer) clearInterval(navigationTimer);
     navigationTimer = setInterval(() => {
         elapsedSeconds++;
@@ -659,6 +726,10 @@ function getNextStop() { return currentRoute[Math.min(currentLegIndex + 1, curre
 function updateNavUI() {
     const next = getNextStop();
     document.getElementById('next-stop-name').innerHTML = `<b>${next.name}</b><br><span class="text-xs">${next.address}</span>`;
+    const liveLabel = document.getElementById('live-next-label');
+    const liveAddr = document.getElementById('live-next-addr');
+    if (liveLabel) liveLabel.textContent = next.name;
+    if (liveAddr) liveAddr.textContent = next.address;
     const callBtn = document.getElementById('call-customer-btn');
     callBtn.classList.toggle('hidden', !next.phone);
     callBtn.dataset.phone = next.phone || '';
@@ -761,23 +832,134 @@ function callCustomer() {
 function arriveAtNextStop() {
     if (currentLegIndex >= currentRoute.length - 1) { alert('Route complete!'); endRoute(true); return; }
     const arrived = currentRoute[currentLegIndex + 1];
+    toggleLiveStopsSheet(false);
     openPODModal(arrived.id);
     currentLegIndex++;
     if (osrmRoute?.legs) {
         let off = 0; for (let i=0;i<currentLegIndex;i++) off += osrmRoute.legs[i].steps.length;
         currentStepIndex = off; lastSpokenDist = {};
     }
-    renderTurnByTurn(); updateNavUI();
+    renderTurnByTurn(); updateNavUI(); renderLiveStopsList(); refreshMarkers();
     speak(`Arrived at ${arrived.name}. Next stop: ${getNextStop().name}`);
     saveToStorage();
+}
+
+async function applyRouteChange() {
+    if (currentRoute.length < 1) { alert('No stops left on route.'); endRoute(); return; }
+    if (currentRoute.length === 1) {
+        currentStepIndex = 0; lastSpokenDist = {};
+        if (routePolyline) { map.removeLayer(routePolyline); routePolyline = null; }
+        osrmRoute = null; osrmSteps = [];
+        renderTurnByTurn(); updateNavUI(); renderLiveStopsList(); refreshMarkers(); saveToStorage();
+        return;
+    }
+    currentStepIndex = 0; lastSpokenDist = {};
+    await fetchAndRenderRoute();
+    remainingTime = osrmRoute ? Math.round(osrmRoute.duration / 60) : remainingTime;
+    renderTurnByTurn(); updateNavUI(); renderLiveStopsList(); renderStopsList(); refreshMarkers(); saveToStorage();
+    refreshMapSize();
+}
+
+async function skipCurrentStop() {
+    if (!isNavigating) return;
+    const nextIdx = currentLegIndex + 1;
+    if (nextIdx >= currentRoute.length) return alert('No more stops to skip.');
+    const skipped = currentRoute[nextIdx];
+    if (!confirm(`Skip "${skipped.name}" and reroute?`)) return;
+    currentRoute.splice(nextIdx, 1);
+    stops = stops.filter(s => s.id !== skipped.id);
+    await applyRouteChange();
+    speak(`Skipped ${skipped.name}. Next: ${getNextStop().name}`);
+}
+
+async function makeStopNext(stopId) {
+    if (!isNavigating) return;
+    const fromIdx = currentRoute.findIndex(s => s.id === stopId);
+    if (fromIdx < 0 || fromIdx <= currentLegIndex) return;
+    const [stop] = currentRoute.splice(fromIdx, 1);
+    currentRoute.splice(currentLegIndex + 1, 0, stop);
+    toggleLiveStopsSheet(false);
+    await applyRouteChange();
+    speak(`Next stop changed to ${stop.name}`);
+}
+
+function renderLiveStopsList() {
+    const targets = [
+        document.getElementById('live-stops-list'),
+        document.getElementById('live-stops-sheet-list'),
+    ].filter(Boolean);
+    if (!targets.length || !isNavigating) return;
+    const upcoming = currentRoute.slice(currentLegIndex + 1);
+    const html = upcoming.length
+        ? upcoming.map((stop, i) => {
+            const isNext = i === 0;
+            return `<div class="flex items-center gap-2 ${isNext ? 'live-stop-next' : ''} bg-white dark:bg-gray-800 border dark:border-gray-600 rounded-2xl p-3">
+                <div class="w-7 h-7 rounded-xl ${isNext ? 'bg-blue-600' : 'bg-emerald-100 dark:bg-emerald-900 text-emerald-700 dark:text-emerald-300'} text-white flex items-center justify-center text-xs font-bold shrink-0">${isNext ? '▶' : i + 2}</div>
+                <div class="flex-1 min-w-0">
+                    <div class="font-medium text-sm dark:text-white truncate">${stop.name}</div>
+                    <div class="text-xs text-gray-500 truncate">${stop.address}</div>
+                </div>
+                <div class="flex flex-col gap-1 shrink-0">
+                    ${!isNext ? `<button onclick="makeStopNext(${stop.id})" class="text-[10px] px-2 py-1.5 rounded-lg bg-emerald-600 text-white font-semibold">Next</button>` : ''}
+                    <button onclick="skipStopById(${stop.id})" class="text-[10px] px-2 py-1.5 rounded-lg border border-amber-400 text-amber-700 dark:text-amber-300 font-semibold">Skip</button>
+                </div>
+            </div>`;
+        }).join('')
+        : '<p class="text-sm text-gray-500">No upcoming stops.</p>';
+    targets.forEach(el => { el.innerHTML = html; });
+}
+
+async function skipStopById(stopId) {
+    const idx = currentRoute.findIndex(s => s.id === stopId);
+    if (idx < 0 || idx <= currentLegIndex) return;
+    const skipped = currentRoute[idx];
+    if (!confirm(`Skip "${skipped.name}"?`)) return;
+    currentRoute.splice(idx, 1);
+    stops = stops.filter(s => s.id !== skipped.id);
+    await applyRouteChange();
+    speak(`Skipped ${skipped.name}`);
+}
+
+function toggleLiveMap(on) {
+    if (!isNavigating) return;
+    liveMapMode = typeof on === 'boolean' ? on : !liveMapMode;
+    const bar = document.getElementById('live-map-bar');
+    if (bar) bar.classList.toggle('hidden-live', !liveMapMode);
+    if (liveMapMode) {
+        setMobileView('map-focus');
+        autoCenterGPS = true;
+        document.getElementById('gps-center-btn').textContent = '🎯';
+        refreshMarkers();
+        refreshMapSize();
+        if (userPosition) map.setView([userPosition.lat, userPosition.lng], Math.max(map.getZoom(), 15), { animate: true });
+    } else {
+        toggleLiveStopsSheet(false);
+        if (isMobileLayout()) setMobileView('nav-mode');
+    }
+}
+
+function toggleLiveStopsSheet(force) {
+    if (!isNavigating) return;
+    liveStopsSheetOpen = typeof force === 'boolean' ? force : !liveStopsSheetOpen;
+    const sheet = document.getElementById('live-stops-sheet');
+    const panel = document.getElementById('live-stops-panel');
+    if (sheet) sheet.classList.toggle('hidden-live', !liveStopsSheetOpen);
+    if (panel) panel.classList.toggle('hidden', !liveStopsSheetOpen);
+    if (liveStopsSheetOpen) renderLiveStopsList();
 }
 
 function endRoute(completed=false) {
     if (completed || currentLegIndex > 0) saveRouteHistory();
     if (navigationTimer) clearInterval(navigationTimer);
     navigationTimer = null; isNavigating = false;
+    liveMapMode = false; liveStopsSheetOpen = false;
+    document.getElementById('live-map-bar')?.classList.add('hidden-live');
+    document.getElementById('live-stops-sheet')?.classList.add('hidden-live');
+    document.getElementById('live-stops-panel')?.classList.add('hidden');
     stopGeoTracking();
     document.getElementById('gps-center-btn').classList.add('hidden');
+    document.getElementById('live-map-btn').classList.add('hidden');
+    document.getElementById('live-map-btn').classList.remove('flex');
     elapsedSeconds=0; currentLegIndex=0; currentStepIndex=0;
     saveToStorage();
     if (!completed) alert('Route ended. Saved to history.');
