@@ -1,4 +1,4 @@
-const CACHE = 'route-runner-v2';
+const CACHE = 'route-runner-v3';
 const ASSETS = [
   './',
   './index.html',
