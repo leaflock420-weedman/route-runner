@@ -317,7 +317,7 @@ function toggleVoice() {
 function initMap() {
     map = L.map('map').setView([-27.4698, 153.0251], 13);
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '© OSM' }).addTo(map);
-    map.on('click', e => addStop(makeStop(`Stop #${stops.length+1}`, `Custom (${e.latlng.lat.toFixed(4)}, ${e.latlng.lng.toFixed(4)})`, e.latlng.lat, e.latlng.lng));
+    map.on('click', e => addStop(makeStop(`Stop #${stops.length+1}`, `Custom (${e.latlng.lat.toFixed(4)}, ${e.latlng.lng.toFixed(4)})`, e.latlng.lat, e.latlng.lng)));
 }
 function refreshMarkers() {
     markers.forEach(m => map.removeLayer(m)); markers = [];

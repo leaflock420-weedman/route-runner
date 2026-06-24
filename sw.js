@@ -1,4 +1,4 @@
-const CACHE = 'route-runner-v1';
+const CACHE = 'route-runner-v2';
 const ASSETS = [
   './',
   './index.html',
@@ -28,16 +28,19 @@ self.addEventListener('activate', (e) => {
 
 self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET') return;
+  const isDoc = e.request.mode === 'navigate' || e.request.destination === 'document';
   e.respondWith(
-    caches.match(e.request).then((cached) => {
-      const fetched = fetch(e.request).then((res) => {
-        if (res.ok && e.request.url.startsWith(self.location.origin)) {
-          const clone = res.clone();
-          caches.open(CACHE).then((cache) => cache.put(e.request, clone));
-        }
-        return res;
-      }).catch(() => cached);
-      return cached || fetched;
-    })
+    (isDoc
+      ? fetch(e.request).catch(() => caches.match('/index.html'))
+      : caches.match(e.request).then((cached) => {
+          const fetched = fetch(e.request).then((res) => {
+            if (res.ok && e.request.url.startsWith(self.location.origin)) {
+              const clone = res.clone();
+              caches.open(CACHE).then((cache) => cache.put(e.request, clone));
+            }
+            return res;
+          }).catch(() => cached);
+          return cached || fetched;
+        }))
   );
 });
