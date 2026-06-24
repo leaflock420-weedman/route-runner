@@ -74,9 +74,8 @@ Write-Host ""
 if (Test-Path $complete) {
   try { & $complete -Code $code | Out-Host } catch { Write-Host "Automation error: $_" }
 } else {
-  Start-Process "C:\Program Files\Google\Chrome\Application\chrome.exe" -ArgumentList @(
-    "--new-window", "--profile-directory=Default", "https://github.com/login/device"
-  )
+  . "$ProjectDir\tools\chrome.ps1"
+  Open-ChromeTab "https://github.com/login/device" | Out-Null
 }
 
 Write-Host "Waiting for authorization (up to 6 min)..."

@@ -43,11 +43,8 @@ function Click-Match($root, [string]$pattern) {
   return $null
 }
 
-function Open-Chrome([string]$url) {
-  Start-Process "C:\Program Files\Google\Chrome\Application\chrome.exe" -ArgumentList @("--new-window", "--profile-directory=Default", $url)
-  Start-Sleep -Seconds 14
-  return Get-Process chrome | Where-Object { $_.MainWindowHandle -ne 0 } | Sort-Object StartTime -Descending | Select-Object -First 1
-}
+. "$PSScriptRoot\chrome.ps1"
+function Open-Chrome([string]$url) { Open-ChromeTab $url }
 
 $files = @(
   "$ProjectDir\index.html", "$ProjectDir\manifest.json", "$ProjectDir\sw.js",

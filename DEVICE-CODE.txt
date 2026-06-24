@@ -1,7 +1,7 @@
-DEVICE CODE: 335E-756E
+DEVICE CODE: BD7D-D893
 
 1. If Chrome shows Verify Session - enter password first
 2. Go to https://github.com/login/device
-3. Enter code: 335E-756E
+3. Enter code: BD7D-D893
 4. Continue as leaflock420-weedman
 5. Authorize your device
